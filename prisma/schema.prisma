@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Account {
+  id              String   @id @default(cuid())
+  name            String
+  type            String   // "checking" | "savings" | "credit" | "loan"
+  institution     String
+  plaidAccountId  String?  @unique
+  plaidItemId     String?
+  currentBalance  Float    @default(0)
+  isDebt          Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  transactions    Transaction[]
+  snapshots       BalanceSnapshot[]
+  plaidItem       PlaidItem? @relation(fields: [plaidItemId], references: [id])
+}
+
+model PlaidItem {
+  id              String   @id @default(cuid())
+  accessToken     String
+  institution     String
+  cursor          String?
+  lastSynced      DateTime?
+  createdAt       DateTime @default(now())
+  accounts        Account[]
+}
+
+model Transaction {
+  id              String   @id @default(cuid())
+  accountId       String
+  plaidTxnId      String?  @unique
+  amount          Float
+  name            String
+  category        String?
+  date            DateTime
+  isRecurring     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  account         Account  @relation(fields: [accountId], references: [id])
+}
+
+model ManualDebt {
+  id              String   @id @default(cuid())
+  name            String
+  amount          Float
+  interestRate    Float    @default(0)
+  minimumPayment  Float    @default(0)
+  notes           String?
+  isPaidOff       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model BalanceSnapshot {
+  id              String   @id @default(cuid())
+  accountId       String?
+  debtId          String?
+  balance         Float
+  date            DateTime
+  account         Account? @relation(fields: [accountId], references: [id])
+
+  @@unique([accountId, date])
+  @@index([date])
+}
+
+model Settings {
+  key             String   @id
+  value           String
+  updatedAt       DateTime @updatedAt
+}
+
+model ExpenseBucket {
+  id              String   @id @default(cuid())
+  name            String
+  amount          Float
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model RecurringExpense {
+  id              String   @id @default(cuid())
+  name            String
+  amount          Float
+  frequency       String   @default("monthly")
+  category        String?
+  lastSeen        DateTime
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
